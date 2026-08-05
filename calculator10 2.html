@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบคำนวณการผลิตสารกรองไฮบริด</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; font-family: 'Kanit', sans-serif; margin: 0; padding: 0; }
+        body { background-color: #0f172a; color: #f8fafc; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { text-align: center; margin-bottom: 25px; border-bottom: 2px solid #334155; padding-bottom: 15px; }
+        header h1 { color: #38bdf8; font-size: 26px; }
+        header p { color: #94a3b8; font-size: 14px; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+
+        .card { background: #1e293b; border-radius: 12px; padding: 20px; border: 1px solid #334155; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .card h2 { font-size: 18px; color: #f1f5f9; margin-bottom: 15px; border-left: 4px solid #38bdf8; padding-left: 10px; }
+
+        .input-group { margin-bottom: 12px; }
+        .input-group label { display: block; font-size: 13px; color: #cbd5e1; margin-bottom: 4px; }
+        .input-row { display: flex; gap: 10px; align-items: center; }
+        input[type="number"] { width: 100%; background: #0f172a; border: 1px solid #475569; color: #38bdf8; padding: 8px 12px; border-radius: 6px; font-size: 15px; font-weight: 600; }
+
+        .btn-calc { width: 100%; background: #38bdf8; color: #0f172a; border: none; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 16px; cursor: pointer; margin-top: 15px; }
+        .btn-calc:hover { background: #0284c7; color: white; }
+
+        .res-box { background: #0f172a; border-radius: 8px; padding: 12px; margin-bottom: 10px; border-left: 4px solid #64748b; }
+        .res-box.cost { border-color: #f43f5e; }
+        .res-box.revenue { border-color: #3b82f6; }
+        .res-box.profit { border-color: #10b981; background: #064e3b22; }
+
+        .res-title { font-size: 12px; color: #94a3b8; }
+        .res-value { font-size: 22px; font-weight: 600; margin-top: 2px; }
+        .cost .res-value { color: #fb7185; }
+        .revenue .res-value { color: #60a5fa; }
+        .profit .res-value { color: #34d399; }
+
+        .progress-bar { width: 100%; background: #334155; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 10px; display: flex; }
+        .pg-cost { background: #f43f5e; height: 100%; }
+        .pg-profit { background: #10b981; height: 100%; }
+
+        .details-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 12px; }
+        .details-table th, .details-table td { padding: 6px 8px; text-align: left; border-bottom: 1px solid #334155; }
+        .text-right { text-align: right !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🧪 ระบบจำลองการผลิต & คำนวณกำไรสารกรองไฮบริด</h1>
+    </header>
+
+    <div class="grid">
+        <div class="card">
+            <h2>1. ส่วนผสมและอัตราส่วนการผลิต</h2>
+            
+            <div class="input-group">
+                <label>Filter Cake สด (กรัม)</label>
+                <input type="number" id="filterCake" value="500">
+            </div>
+
+            <div class="input-group">
+                <label>ขี้เถ้าชีวมวล Ash (กรัม)</label>
+                <input type="number" id="ash" value="45">
+            </div>
+
+            <div class="input-group">
+                <label>ทรายควอตซ์ (กรัม)</label>
+                <input type="number" id="sand" value="1000">
+            </div>
+
+            <div class="input-group">
+                <label>ปูนขาว Ca(OH)₂ (กรัม)</label>
+                <input type="number" id="lime" value="11">
+            </div>
+
+            <div class="input-group">
+                <label>น้ำสะอาด (ลิตร)</label>
+                <input type="number" id="water" value="1.1" step="0.1">
+            </div>
+
+            <h2 style="margin-top: 20px;">2. ผลิตภัณฑ์ & การตั้งราคา</h2>
+            <div class="input-group">
+                <label>น้ำหนักผลผลิตที่ได้ (กก.)</label>
+                <input type="number" id="outputWeight" value="1.2" step="0.1">
+            </div>
+
+            <div class="input-group">
+                <label>ราคาขายเสนอโรงงาน (บาท/กก.)</label>
+                <input type="number" id="sellingPrice" value="35">
+            </div>
+
+            <button type="button" class="btn-calc" onclick="runCalculation()">🔄 กดเพื่อคำนวณผลลัพธ์</button>
+        </div>
+
+        <div class="card">
+            <h2>3. ผลลัพธ์ทางการเงิน</h2>
+
+            <div class="res-box revenue">
+                <div class="res-title">ยอดขายรวม</div>
+                <div class="res-value" id="totalRevenue">0.00 บาท</div>
+            </div>
+
+            <div class="res-box cost">
+                <div class="res-title">ต้นทุนการผลิตจริงทั้งหมด</div>
+                <div class="res-value" id="totalCost">0.00 บาท</div>
+            </div>
+
+            <div class="res-box profit">
+                <div class="res-title">กำไรสุทธิ</div>
+                <div class="res-value" id="netProfit">0.00 บาท</div>
+            </div>
+
+            <div style="margin-top: 15px;">
+                <div style="display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8;">
+                    <span>สัดส่วนต้นทุน (<span id="costPercent">0</span>%)</span>
+                    <span>อัตรากำไรสุทธิ (<span id="profitPercent">0</span>%)</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="pg-cost" id="barCost" style="width: 0%;"></div>
+                    <div class="pg-profit" id="barProfit" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <table class="details-table">
+                <thead>
+                    <tr>
+                        <th>รายการต้นทุน</th>
+                        <th class="text-right">บาท/ล็อต</th>
+                        <th class="text-right">บาท/กก.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1. ค่าวัตถุดิบทางตรง</td>
+                        <td class="text-right" id="rawCostBatch">0.00</td>
+                        <td class="text-right" id="rawCostKg">0.00</td>
+                    </tr>
+                    <tr>
+                        <td>2. ค่าน้ำ-ค่าไฟ (อบ+เผา)</td>
+                        <td class="text-right" id="utilityCostBatch">0.00</td>
+                        <td class="text-right" id="utilityCostKg">0.00</td>
+                    </tr>
+                    <tr>
+                        <td>3. ค่าแรงงาน + ค่าเสื่อมเตา + แพ็กเกจ</td>
+                        <td class="text-right" id="overheadCostBatch">0.00</td>
+                        <td class="text-right" id="overheadCostKg">0.00</td>
+                    </tr>
+                    <tr style="font-weight: bold; color: #38bdf8;">
+                        <td>รวมต้นทุนสุทธิทั้งหมด</td>
+                        <td class="text-right" id="sumCostBatch">0.00</td>
+                        <td class="text-right" id="sumCostKg">0.00</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function runCalculation() {
+        var sand = parseFloat(document.getElementById('sand').value) || 0;
+        var lime = parseFloat(document.getElementById('lime').value) || 0;
+        var water = parseFloat(document.getElementById('water').value) || 0;
+        var outputKg = parseFloat(document.getElementById('outputWeight').value) || 1.2;
+        var pricePerKg = parseFloat(document.getElementById('sellingPrice').value) || 35;
+
+        var costSand = (sand / 1000) * 6.0;
+        var costLime = (lime / 1000) * 13.5;
+        var costWater = water * 0.02;
+        var totalRawCost = costSand + costLime + costWater;
+
+        var utilityCost = outputKg * 3.75;
+        var overheadCost = outputKg * 2.25;
+
+        var totalCost = totalRawCost + utilityCost + overheadCost;
+        var totalRevenue = outputKg * pricePerKg;
+        var netProfit = totalRevenue - totalCost;
+
+        var profitMargin = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
+        var costMargin = totalRevenue > 0 ? (totalCost / totalRevenue) * 100 : 0;
+
+        document.getElementById('totalRevenue').innerText = totalRevenue.toFixed(2) + ' บาท';
+        document.getElementById('totalCost').innerText = totalCost.toFixed(2) + ' บาท';
+        document.getElementById('netProfit').innerText = netProfit.toFixed(2) + ' บาท';
+
+        document.getElementById('costPercent').innerText = costMargin.toFixed(1);
+        document.getElementById('profitPercent').innerText = profitMargin.toFixed(1);
+
+        document.getElementById('barCost').style.width = Math.max(0, costMargin) + '%';
+        document.getElementById('barProfit').style.width = Math.max(0, profitMargin) + '%';
+
+        document.getElementById('rawCostBatch').innerText = totalRawCost.toFixed(2);
+        document.getElementById('rawCostKg').innerText = (totalRawCost / outputKg).toFixed(2);
+
+        document.getElementById('utilityCostBatch').innerText = utilityCost.toFixed(2);
+        document.getElementById('utilityCostKg').innerText = (utilityCost / outputKg).toFixed(2);
+
+        document.getElementById('overheadCostBatch').innerText = overheadCost.toFixed(2);
+        document.getElementById('overheadCostKg').innerText = (overheadCost / outputKg).toFixed(2);
+
+        document.getElementById('sumCostBatch').innerText = totalCost.toFixed(2);
+        document.getElementById('sumCostKg').innerText = (totalCost / outputKg).toFixed(2);
+    }
+
+    // สั่งให้ทำงานทันทีหลังโหลดเสร็จ
+    setTimeout(runCalculation, 500);
+</script>
+
+</body>
+</html>
